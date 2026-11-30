@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin — AM Innovations Hub</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* Admin-only styles */
+    body.admin-body { background: var(--paper); min-height: 100vh; }
+    .admin-gate {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 2rem; background: var(--grad-hero);
+    }
+    .gate-card {
+      background: #fff; border-radius: var(--radius-lg); padding: 2.5rem 2rem;
+      width: 100%; max-width: 380px; box-shadow: var(--shadow-lg); text-align: center;
+    }
+    .gate-card h1 { font-size: 1.4rem; margin: 0 0 0.4rem; }
+    .gate-card p { color: var(--ink-faint); font-size: 0.92rem; margin-bottom: 1.5rem; }
+    .gate-card input {
+      width: 100%; padding: 0.75rem 1rem; border: 1.5px solid var(--line);
+      border-radius: var(--radius-sm); font: inherit; margin-bottom: 1rem;
+    }
+    .gate-card input:focus { outline: none; border-color: var(--teal); }
+    .gate-error { color: var(--coral); font-size: 0.85rem; margin-top: 0.75rem; display: none; }
+
+    .admin-wrap { display: none; }
+    .admin-header {
+      background: var(--indigo); color: #fff; padding: 1rem 0;
+      position: sticky; top: 0; z-index: 50; box-shadow: var(--shadow);
+    }
+    .admin-header-inner {
+      max-width: 1100px; margin: 0 auto; padding: 0 1.25rem;
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+    }
+    .admin-header h1 { font-size: 1.15rem; margin: 0; font-weight: 600; }
+    .admin-header .logo-img { height: 36px; width: auto; }
+    .admin-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+
+    .admin-main { max-width: 1100px; margin: 0 auto; padding: 1.75rem 1.25rem 4rem; }
+
+    .admin-tabs {
+      display: flex; gap: 0.4rem; margin-bottom: 1.75rem; flex-wrap: wrap;
+      border-bottom: 1px solid var(--line); padding-bottom: 0.75rem;
+    }
+    .admin-tab {
+      padding: 0.55rem 1.1rem; border-radius: 999px; border: 1.5px solid var(--line);
+      background: #fff; font: inherit; font-weight: 600; font-size: 0.9rem;
+      cursor: pointer; color: var(--ink-soft); transition: 0.15s;
+    }
+    .admin-tab:hover { border-color: var(--teal); color: var(--teal-deep); }
+    .admin-tab.active {
+      background: var(--grad-teal); color: #fff; border-color: transparent;
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .panel-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap;
+    }
+    .panel-head h2 { margin: 0; font-size: 1.25rem; }
+
+    .item-list { display: flex; flex-direction: column; gap: 1rem; }
+    .item-card {
+      background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 1.15rem 1.25rem; display: grid; gap: 0.85rem;
+    }
+    .item-card.editing { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(26,166,200,0.15); }
+    .item-meta {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem;
+    }
+    .item-meta h3 { margin: 0; font-size: 1.05rem; }
+    .item-meta .sub { font-size: 0.85rem; color: var(--ink-faint); margin-top: 0.15rem; }
+    .item-actions { display: flex; gap: 0.4rem; flex-shrink: 0; }
+
+    .form-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem 1rem;
+    }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+    .form-grid .full { grid-column: 1 / -1; }
+
+    label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--ink-soft); margin-bottom: 0.3rem; }
+    input[type="text"], input[type="date"], input[type="url"], textarea, select {
+      width: 100%; padding: 0.6rem 0.75rem; border: 1.5px solid var(--line);
+      border-radius: var(--radius-sm); font: inherit; background: #fff;
+    }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: var(--teal); }
+    textarea { min-height: 100px; resize: vertical; line-height: 1.5; }
+    textarea.body-field { min-height: 160px; font-family: ui-monospace, monospace; font-size: 0.88rem; }
+
+    .hint { font-size: 0.78rem; color: var(--ink-faint); margin-top: 0.25rem; }
+
+    .btn-danger {
+      background: transparent; color: var(--coral); border: 1.5px solid rgba(224,90,60,0.35);
+    }
+    .btn-danger:hover { background: rgba(224,90,60,0.08); border-color: var(--coral); color: var(--coral); }
+
+    .btn-ghost {
+      background: transparent; border: 1.5px solid var(--line); color: var(--ink-soft);
+    }
+    .btn-ghost:hover { border-color: var(--teal); color: var(--teal-deep); }
+
+    .toast {
+      position: fixed; bottom: 1.5rem; right: 1.5rem; background: var(--indigo);
+      color: #fff; padding: 0.85rem 1.25rem; border-radius: var(--radius);
+      box-shadow: var(--shadow-lg); font-size: 0.92rem; z-index: 100;
+      opacity: 0; transform: translateY(12px); transition: 0.25s; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: none; }
+
+    .empty-state {
+      text-align: center; padding: 2.5rem 1rem; color: var(--ink-faint);
+      border: 1.5px dashed var(--line); border-radius: var(--radius);
+    }
+
+    .instructions {
+      background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 1.25rem 1.4rem; margin-bottom: 1.75rem; font-size: 0.92rem;
+    }
+    .instructions h3 { margin: 0 0 0.5rem; font-size: 1rem; }
+    .instructions ol { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+    .instructions li { margin-bottom: 0.35rem; }
+    .instructions code {
+      background: var(--paper-warm); padding: 0.1rem 0.35rem; border-radius: 4px;
+      font-size: 0.85em;
+    }
+
+    .thumb-preview {
+      width: 56px; height: 56px; border-radius: 8px; object-fit: cover;
+      background: var(--paper-warm); border: 1px solid var(--line);
+    }
+  </style>
+</head>
+<body class="admin-body">
+
+  <!-- Simple password gate (client-side only — change the password below) -->
+  <div class="admin-gate" id="gate">
+    <div class="gate-card">
+      <img src="logo.png" alt="" style="height:42px;margin-bottom:1rem;">
+      <h1>Admin access</h1>
+      <p>Enter the admin password to manage content.</p>
+      <form id="gateForm">
+        <input type="password" id="gatePass" placeholder="Password" autocomplete="current-password" required />
+        <button type="submit" class="btn btn-primary" style="width:100%;">Unlock</button>
+      </form>
+      <div class="gate-error" id="gateError">Incorrect password</div>
+    </div>
+  </div>
+
+  <div class="admin-wrap" id="adminWrap">
+    <header class="admin-header">
+      <div class="admin-header-inner">
+        <div style="display:flex;align-items:center;gap:0.75rem;">
+          <img src="logo.png" alt="" class="logo-img">
+          <h1>Content Admin</h1>
+        </div>
+        <div class="admin-actions">
+          <button type="button" class="btn btn-sm btn-ghost" id="btnReload" title="Reload from data.js">Reload</button>
+          <button type="button" class="btn btn-sm btn-primary" id="btnExport">Download data.js</button>
+          <a href="index.html" class="btn btn-sm btn-outline" style="color:#fff;border-color:rgba(255,255,255,0.35);">View site</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="admin-main">
+      <div class="instructions">
+        <h3>How to publish changes</h3>
+        <ol>
+          <li>Edit leaders, gallery items or blog posts below.</li>
+          <li>Click <strong>Download data.js</strong> and replace the existing <code>data.js</code> on your server / hosting folder.</li>
+          <li>For new photos: upload the image file into the same folder as the website, then enter only the filename (e.g. <code>new-leader.jpg</code>) in the form.</li>
+          <li>This page is not linked publicly. Bookmark <code>admin.html</code> and keep the password private.</li>
+        </ol>
+      </div>
+
+      <div class="admin-tabs" role="tablist">
+        <button type="button" class="admin-tab active" data-tab="hero">Home hero</button>
+        <button type="button" class="admin-tab" data-tab="contact">Contact</button>
+        <button type="button" class="admin-tab" data-tab="leaders">Leaders</button>
+        <button type="button" class="admin-tab" data-tab="gallery">Gallery / Photos</button>
+        <button type="button" class="admin-tab" data-tab="posts">Blog posts</button>
+      </div>
+
+      <!-- HERO -->
+      <section class="panel active" id="panel-hero">
+        <div class="panel-head">
+          <h2>Home hero</h2>
+          <button type="button" class="btn btn-sm btn-primary" id="btnSaveHero">Save hero</button>
+        </div>
+        <div class="item-card">
+          <div class="form-grid">
+            <div class="full">
+              <label>Eyebrow (small label above title)</label>
+              <input type="text" id="heroEyebrow" />
+            </div>
+            <div class="full">
+              <label>Main title</label>
+              <input type="text" id="heroTitle" />
+            </div>
+            <div class="full">
+              <label>Words to emphasise in title (italic)</label>
+              <input type="text" id="heroTitleEm" placeholder="Must appear inside the main title" />
+              <div class="hint">These words will appear in italic if they are part of the title.</div>
+            </div>
+            <div class="full">
+              <label>Slogan</label>
+              <input type="text" id="heroSlogan" />
+              <div class="hint">Shown under the title on the home page (e.g. We think, create and transform).</div>
+            </div>
+            <div class="full">
+              <label>Lead paragraph</label>
+              <textarea id="heroLead" style="min-height:90px;"></textarea>
+            </div>
+            <div class="full">
+              <label>Background photo filename</label>
+              <input type="text" id="heroBackground" placeholder="e.g. team-field.jpg" />
+              <div class="hint">Upload the image into the website folder, then type only the filename. Clear the field to remove a custom background (site default may still show).</div>
+            </div>
+            <div>
+              <label>Primary button text</label>
+              <input type="text" id="heroPrimaryBtn" />
+            </div>
+            <div>
+              <label>Primary button link</label>
+              <input type="text" id="heroPrimaryLink" placeholder="contact.html" />
+            </div>
+            <div>
+              <label>Secondary button text</label>
+              <input type="text" id="heroSecondaryBtn" />
+            </div>
+            <div>
+              <label>Secondary button link</label>
+              <input type="text" id="heroSecondaryLink" placeholder="about.html" />
+            </div>
+            <div class="full">
+              <label>Side card title</label>
+              <input type="text" id="heroCardTitle" />
+            </div>
+            <div class="full">
+              <label>How we work steps (one per line)</label>
+              <textarea id="heroCardSteps" style="min-height:120px;"></textarea>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONTACT -->
+      <section class="panel" id="panel-contact">
+        <div class="panel-head">
+          <h2>Contact details</h2>
+          <button type="button" class="btn btn-sm btn-primary" id="btnSaveContact">Save contact</button>
+        </div>
+        <div class="item-card">
+          <div class="form-grid">
+            <div>
+              <label>Phone (display)</label>
+              <input type="text" id="contactPhone" placeholder="0760 587 272" />
+            </div>
+            <div>
+              <label>Phone (for calling, with country code)</label>
+              <input type="text" id="contactPhoneTel" placeholder="+256760587272" />
+            </div>
+            <div class="full">
+              <label>Email</label>
+              <input type="text" id="contactEmail" placeholder="info@amininnovations.com" />
+            </div>
+            <div class="full">
+              <label>Address (footer short line)</label>
+              <input type="text" id="contactAddress" placeholder="P.O. Box 211147, Kampala" />
+            </div>
+            <div class="full">
+              <label>Address lines (contact page, one per line)</label>
+              <textarea id="contactAddressLines" style="min-height:70px;"></textarea>
+            </div>
+            <div>
+              <label>WhatsApp number (digits only, with country code)</label>
+              <input type="text" id="contactWhatsapp" placeholder="256760587272" />
+            </div>
+            <div>
+              <label>WhatsApp pre-filled message</label>
+              <input type="text" id="contactWhatsappMsg" />
+            </div>
+          </div>
+          <p class="hint" style="margin-top:1rem;">These details appear on the contact page, in every footer, and on the floating WhatsApp / email / call buttons.</p>
+        </div>
+      </section>
+
+      <!-- LEADERS -->
+      <section class="panel" id="panel-leaders">
+        <div class="panel-head">
+          <h2>Leaders</h2>
+          <button type="button" class="btn btn-sm btn-primary" id="btnAddLeader">+ Add leader</button>
+        </div>
+        <div class="item-list" id="leadersList"></div>
+      </section>
+
+      <!-- GALLERY -->
+      <section class="panel" id="panel-gallery">
+        <div class="panel-head">
+          <h2>Gallery / Photos</h2>
+          <button type="button" class="btn btn-sm btn-primary" id="btnAddGallery">+ Add photo</button>
+        </div>
+        <div class="item-list" id="galleryList"></div>
+      </section>
+
+      <!-- BLOG -->
+      <section class="panel" id="panel-posts">
+        <div class="panel-head">
+          <h2>Blog posts</h2>
+          <button type="button" class="btn btn-sm btn-primary" id="btnAddPost">+ New post</button>
+        </div>
+        <div class="item-list" id="postsList"></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="data.js"></script>
+  <script>
+  (function () {
+    /* ============================================================
+       CHANGE THIS PASSWORD before going live
+       ============================================================ */
+    const ADMIN_PASSWORD = "amadmin2026";
+
+    const STORAGE_KEY = "am_admin_session";
+    const DATA_KEY = "am_admin_data";
+
+    // ----- Auth -----
+    const gate = document.getElementById("gate");
+    const adminWrap = document.getElementById("adminWrap");
+    const gateForm = document.getElementById("gateForm");
+    const gatePass = document.getElementById("gatePass");
+    const gateError = document.getElementById("gateError");
+
+    function unlock() {
+      sessionStorage.setItem(STORAGE_KEY, "1");
+      gate.style.display = "none";
+      adminWrap.style.display = "block";
+    }
+
+    if (sessionStorage.getItem(STORAGE_KEY) === "1") unlock();
+
+    gateForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (gatePass.value === ADMIN_PASSWORD) {
+        unlock();
+      } else {
+        gateError.style.display = "block";
+        gatePass.focus();
+      }
+    });
+
+    // ----- Data state -----
+    let data = null;
+
+    function loadData() {
+      // Prefer session edits, otherwise use live data.js
+      try {
+        const saved = sessionStorage.getItem(DATA_KEY);
+        if (saved) {
+          data = JSON.parse(saved);
+          return;
+        }
+      } catch (_) {}
+      data = JSON.parse(JSON.stringify(window.AM_DATA || { hero: {}, contact: {}, leaders: [], gallery: [], posts: [] }));
+    }
+
+    function fillHeroForm() {
+      const h = data.hero || {};
+      document.getElementById("heroEyebrow").value = h.eyebrow || "";
+      document.getElementById("heroTitle").value = h.title || "";
+      document.getElementById("heroTitleEm").value = h.titleEm || "";
+      document.getElementById("heroSlogan").value = h.slogan || "We think, create and transform";
+      document.getElementById("heroLead").value = h.lead || "";
+      document.getElementById("heroBackground").value = h.background || "";
+      document.getElementById("heroPrimaryBtn").value = h.primaryBtn || "";
+      document.getElementById("heroPrimaryLink").value = h.primaryLink || "";
+      document.getElementById("heroSecondaryBtn").value = h.secondaryBtn || "";
+      document.getElementById("heroSecondaryLink").value = h.secondaryLink || "";
+      document.getElementById("heroCardTitle").value = h.cardTitle || "";
+      document.getElementById("heroCardSteps").value = (h.cardSteps || []).join("\n");
+    }
+
+    function saveHeroForm() {
+      data.hero = {
+        eyebrow: document.getElementById("heroEyebrow").value.trim(),
+        title: document.getElementById("heroTitle").value.trim(),
+        titleEm: document.getElementById("heroTitleEm").value.trim(),
+        slogan: document.getElementById("heroSlogan").value.trim() || "We think, create and transform",
+        lead: document.getElementById("heroLead").value.trim(),
+        background: document.getElementById("heroBackground").value.trim(),
+        primaryBtn: document.getElementById("heroPrimaryBtn").value.trim(),
+        primaryLink: document.getElementById("heroPrimaryLink").value.trim() || "contact.html",
+        secondaryBtn: document.getElementById("heroSecondaryBtn").value.trim(),
+        secondaryLink: document.getElementById("heroSecondaryLink").value.trim() || "about.html",
+        cardTitle: document.getElementById("heroCardTitle").value.trim(),
+        cardSteps: document.getElementById("heroCardSteps").value.split("\n").map((s) => s.trim()).filter(Boolean)
+      };
+      persist();
+      toast("Hero saved — download data.js to publish");
+    }
+
+    function fillContactForm() {
+      const c = data.contact || {};
+      document.getElementById("contactPhone").value = c.phone || "";
+      document.getElementById("contactPhoneTel").value = c.phoneTel || "";
+      document.getElementById("contactEmail").value = c.email || "";
+      document.getElementById("contactAddress").value = c.address || "";
+      document.getElementById("contactAddressLines").value = (c.addressLines || []).join("\n");
+      document.getElementById("contactWhatsapp").value = c.whatsapp || "";
+      document.getElementById("contactWhatsappMsg").value = c.whatsappMessage || "";
+    }
+
+    function saveContactForm() {
+      data.contact = {
+        phone: document.getElementById("contactPhone").value.trim(),
+        phoneTel: document.getElementById("contactPhoneTel").value.trim(),
+        email: document.getElementById("contactEmail").value.trim(),
+        address: document.getElementById("contactAddress").value.trim(),
+        addressLines: document.getElementById("contactAddressLines").value.split("\n").map((s) => s.trim()).filter(Boolean),
+        whatsapp: document.getElementById("contactWhatsapp").value.trim().replace(/\D/g, ""),
+        whatsappMessage: document.getElementById("contactWhatsappMsg").value.trim()
+      };
+      persist();
+      toast("Contact details saved — download data.js to publish");
+    }
+
+    function persist() {
+      sessionStorage.setItem(DATA_KEY, JSON.stringify(data));
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    // ----- Tabs -----
+    document.querySelectorAll(".admin-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".admin-tab").forEach((t) => t.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        tab.classList.add("active");
+        document.getElementById("panel-" + tab.dataset.tab).classList.add("active");
+      });
+    });
+
+    // ----- Helpers -----
+    function esc(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function slugify(str) {
+      return String(str || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 48) || "post-" + Date.now();
+    }
+
+    // ============================================================
+    // LEADERS
+    // ============================================================
+    function renderLeaders() {
+      const list = document.getElementById("leadersList");
+      if (!data.leaders.length) {
+        list.innerHTML = `<div class="empty-state">No leaders yet. Click “Add leader”.</div>`;
+        return;
+      }
+      list.innerHTML = data.leaders.map((l, i) => `
+        <div class="item-card" data-i="${i}">
+          <div class="item-meta">
+            <div style="display:flex;gap:0.85rem;align-items:center;">
+              ${l.photo
+                ? `<img class="thumb-preview" src="${esc(l.photo)}" alt="" onerror="this.style.display='none'">`
+                : `<div class="thumb-preview" style="display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--ink-faint);">${esc((l.name||"?").charAt(0))}</div>`}
+              <div>
+                <h3>${esc(l.name) || "Untitled"}</h3>
+                <div class="sub">${esc(l.role)}${(Array.isArray(l.studied) ? l.studied : (l.studied ? [l.studied] : [])).length ? " · " + (Array.isArray(l.studied) ? l.studied : [l.studied]).filter(Boolean).length + " qualification(s)" : ""}</div>
+              </div>
+            </div>
+            <div class="item-actions">
+              <button type="button" class="btn btn-sm btn-ghost" data-edit-leader="${i}">Edit</button>
+              <button type="button" class="btn btn-sm btn-danger" data-del-leader="${i}">Delete</button>
+            </div>
+          </div>
+          <div class="leader-edit" id="leader-edit-${i}" style="display:none;"></div>
+        </div>
+      `).join("");
+    }
+
+    function openLeaderEdit(i) {
+      const card = document.querySelector(`.item-card[data-i="${i}"]`);
+      const box = document.getElementById("leader-edit-" + i);
+      if (!card || !box) return;
+      const l = data.leaders[i];
+      card.classList.add("editing");
+      box.style.display = "block";
+      box.innerHTML = `
+        <div class="form-grid">
+          <div>
+            <label>Name</label>
+            <input type="text" data-f="name" value="${esc(l.name)}" />
+          </div>
+          <div>
+            <label>Role / title</label>
+            <input type="text" data-f="role" value="${esc(l.role)}" />
+          </div>
+          <div class="full">
+            <label>What they studied (one degree / course per line)</label>
+            <textarea data-f="studied" style="min-height:90px;" placeholder="e.g.&#10;BSc Agricultural Engineering, Makerere University&#10;MSc Innovation Management, University of Nairobi&#10;PhD Circular Economy">${esc((Array.isArray(l.studied) ? l.studied : (l.studied ? [l.studied] : [])).join("\n"))}</textarea>
+            <div class="hint">Add every qualification on its own line. You can list degrees, diplomas, short courses, or certifications.</div>
+          </div>
+          <div class="full">
+            <label>Photo</label>
+            <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+              <input type="text" data-f="photo" value="${esc(l.photo)}" placeholder="e.g. leader-portrait.jpg" style="flex:1;min-width:180px;" />
+              <button type="button" class="btn btn-sm btn-danger" data-clear-photo="${i}">Remove photo</button>
+            </div>
+            <div class="hint">Upload the image into the website folder, then type only the filename here. Use Remove photo to clear it (initials will show instead).</div>
+            ${l.photo ? `<div style="margin-top:0.6rem;"><img class="thumb-preview" src="${esc(l.photo)}" alt="" style="width:72px;height:72px;" onerror="this.style.display='none'"></div>` : ""}
+          </div>
+          <div class="full">
+            <label>Bio</label>
+            <textarea data-f="bio">${esc(l.bio)}</textarea>
+          </div>
+        </div>
+        <div style="display:flex;gap:0.5rem;margin-top:0.9rem;">
+          <button type="button" class="btn btn-sm btn-primary" data-save-leader="${i}">Save</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-cancel-leader="${i}">Cancel</button>
+        </div>
+      `;
+    }
+
+    document.getElementById("leadersList").addEventListener("click", (e) => {
+      const edit = e.target.closest("[data-edit-leader]");
+      const del = e.target.closest("[data-del-leader]");
+      const save = e.target.closest("[data-save-leader]");
+      const cancel = e.target.closest("[data-cancel-leader]");
+      const clearPhoto = e.target.closest("[data-clear-photo]");
+
+      if (edit) openLeaderEdit(+edit.dataset.editLeader);
+      if (clearPhoto) {
+        const box = document.getElementById("leader-edit-" + clearPhoto.dataset.clearPhoto);
+        const input = box?.querySelector('[data-f="photo"]');
+        if (input) input.value = "";
+        toast("Photo cleared — save to apply");
+      }
+      if (del) {
+        if (!confirm("Delete this leader?")) return;
+        data.leaders.splice(+del.dataset.delLeader, 1);
+        persist();
+        renderLeaders();
+        toast("Leader removed");
+      }
+      if (save) {
+        const i = +save.dataset.saveLeader;
+        const box = document.getElementById("leader-edit-" + i);
+        data.leaders[i] = {
+          name: box.querySelector('[data-f="name"]').value.trim(),
+          role: box.querySelector('[data-f="role"]').value.trim(),
+          studied: box.querySelector('[data-f="studied"]').value.split("\n").map((s) => s.trim()).filter(Boolean),
+          photo: box.querySelector('[data-f="photo"]').value.trim(),
+          bio: box.querySelector('[data-f="bio"]').value.trim()
+        };
+        persist();
+        renderLeaders();
+        toast("Leader saved");
+      }
+      if (cancel) renderLeaders();
+    });
+
+    document.getElementById("btnAddLeader").addEventListener("click", () => {
+      data.leaders.push({ name: "", role: "", studied: [], photo: "", bio: "" });
+      persist();
+      renderLeaders();
+      openLeaderEdit(data.leaders.length - 1);
+    });
+
+    // ============================================================
+    // GALLERY
+    // ============================================================
+    function renderGallery() {
+      const list = document.getElementById("galleryList");
+      if (!data.gallery.length) {
+        list.innerHTML = `<div class="empty-state">No gallery items. Click “Add photo”.</div>`;
+        return;
+      }
+      list.innerHTML = data.gallery.map((g, i) => `
+        <div class="item-card" data-gi="${i}">
+          <div class="item-meta">
+            <div style="display:flex;gap:0.85rem;align-items:center;">
+              <img class="thumb-preview" src="${esc(g.src)}" alt="" onerror="this.style.opacity=0.3">
+              <div>
+                <h3>${esc(g.caption) || esc(g.src) || "Photo"}</h3>
+                <div class="sub">${esc(g.src)}</div>
+              </div>
+            </div>
+            <div class="item-actions">
+              <button type="button" class="btn btn-sm btn-ghost" data-edit-gallery="${i}">Edit</button>
+              <button type="button" class="btn btn-sm btn-danger" data-del-gallery="${i}">Delete</button>
+            </div>
+          </div>
+          <div class="gallery-edit" id="gallery-edit-${i}" style="display:none;"></div>
+        </div>
+      `).join("");
+    }
+
+    function openGalleryEdit(i) {
+      const card = document.querySelector(`.item-card[data-gi="${i}"]`);
+      const box = document.getElementById("gallery-edit-" + i);
+      if (!card || !box) return;
+      const g = data.gallery[i];
+      card.classList.add("editing");
+      box.style.display = "block";
+      box.innerHTML = `
+        <div class="form-grid">
+          <div class="full">
+            <label>Image filename</label>
+            <input type="text" data-f="src" value="${esc(g.src)}" placeholder="e.g. team-field.jpg" />
+            <div class="hint">Upload the image into the website folder first, then enter the filename.</div>
+          </div>
+          <div class="full">
+            <label>Caption</label>
+            <input type="text" data-f="caption" value="${esc(g.caption)}" />
+          </div>
+        </div>
+        <div style="display:flex;gap:0.5rem;margin-top:0.9rem;">
+          <button type="button" class="btn btn-sm btn-primary" data-save-gallery="${i}">Save</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-cancel-gallery="${i}">Cancel</button>
+        </div>
+      `;
+    }
+
+    document.getElementById("galleryList").addEventListener("click", (e) => {
+      const edit = e.target.closest("[data-edit-gallery]");
+      const del = e.target.closest("[data-del-gallery]");
+      const save = e.target.closest("[data-save-gallery]");
+      const cancel = e.target.closest("[data-cancel-gallery]");
+
+      if (edit) openGalleryEdit(+edit.dataset.editGallery);
+      if (del) {
+        if (!confirm("Remove this gallery item?")) return;
+        data.gallery.splice(+del.dataset.delGallery, 1);
+        persist();
+        renderGallery();
+        toast("Photo removed");
+      }
+      if (save) {
+        const i = +save.dataset.saveGallery;
+        const box = document.getElementById("gallery-edit-" + i);
+        data.gallery[i] = {
+          src: box.querySelector('[data-f="src"]').value.trim(),
+          caption: box.querySelector('[data-f="caption"]').value.trim()
+        };
+        persist();
+        renderGallery();
+        toast("Gallery item saved");
+      }
+      if (cancel) renderGallery();
+    });
+
+    document.getElementById("btnAddGallery").addEventListener("click", () => {
+      data.gallery.push({ src: "", caption: "" });
+      persist();
+      renderGallery();
+      openGalleryEdit(data.gallery.length - 1);
+    });
+
+    // ============================================================
+    // BLOG POSTS
+    // ============================================================
+    function renderPosts() {
+      const list = document.getElementById("postsList");
+      if (!data.posts.length) {
+        list.innerHTML = `<div class="empty-state">No posts yet. Click “New post”.</div>`;
+        return;
+      }
+      // newest first in admin view
+      const order = data.posts.map((_, i) => i).reverse();
+      list.innerHTML = order.map((i) => {
+        const p = data.posts[i];
+        return `
+        <div class="item-card" data-pi="${i}">
+          <div class="item-meta">
+            <div>
+              <h3>${esc(p.title) || "Untitled post"}</h3>
+              <div class="sub">${esc(p.tag || "Update")} · ${esc(p.date)} · id: ${esc(p.id)}</div>
+            </div>
+            <div class="item-actions">
+              <button type="button" class="btn btn-sm btn-ghost" data-edit-post="${i}">Edit</button>
+              <button type="button" class="btn btn-sm btn-danger" data-del-post="${i}">Delete</button>
+            </div>
+          </div>
+          <div class="post-edit" id="post-edit-${i}" style="display:none;"></div>
+        </div>`;
+      }).join("");
+    }
+
+    function openPostEdit(i) {
+      const card = document.querySelector(`.item-card[data-pi="${i}"]`);
+      const box = document.getElementById("post-edit-" + i);
+      if (!card || !box) return;
+      const p = data.posts[i];
+      card.classList.add("editing");
+      box.style.display = "block";
+      box.innerHTML = `
+        <div class="form-grid">
+          <div>
+            <label>Title</label>
+            <input type="text" data-f="title" value="${esc(p.title)}" />
+          </div>
+          <div>
+            <label>URL id (slug)</label>
+            <input type="text" data-f="id" value="${esc(p.id)}" placeholder="auto from title if empty" />
+            <div class="hint">Used in blog-post.html?id=… — letters, numbers, hyphens only.</div>
+          </div>
+          <div>
+            <label>Date</label>
+            <input type="date" data-f="date" value="${esc(p.date)}" />
+          </div>
+          <div>
+            <label>Tag</label>
+            <input type="text" data-f="tag" value="${esc(p.tag)}" placeholder="Announcement, Projects…" />
+          </div>
+          <div class="full">
+            <label>Excerpt (short summary on blog list)</label>
+            <textarea data-f="excerpt" style="min-height:70px;">${esc(p.excerpt)}</textarea>
+          </div>
+          <div class="full">
+            <label>Body (HTML allowed — use &lt;p&gt;…&lt;/p&gt;)</label>
+            <textarea class="body-field" data-f="body">${esc(p.body)}</textarea>
+          </div>
+        </div>
+        <div style="display:flex;gap:0.5rem;margin-top:0.9rem;">
+          <button type="button" class="btn btn-sm btn-primary" data-save-post="${i}">Save</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-cancel-post="${i}">Cancel</button>
+        </div>
+      `;
+    }
+
+    document.getElementById("postsList").addEventListener("click", (e) => {
+      const edit = e.target.closest("[data-edit-post]");
+      const del = e.target.closest("[data-del-post]");
+      const save = e.target.closest("[data-save-post]");
+      const cancel = e.target.closest("[data-cancel-post]");
+
+      if (edit) openPostEdit(+edit.dataset.editPost);
+      if (del) {
+        if (!confirm("Delete this post?")) return;
+        data.posts.splice(+del.dataset.delPost, 1);
+        persist();
+        renderPosts();
+        toast("Post deleted");
+      }
+      if (save) {
+        const i = +save.dataset.savePost;
+        const box = document.getElementById("post-edit-" + i);
+        const title = box.querySelector('[data-f="title"]').value.trim();
+        let id = box.querySelector('[data-f="id"]').value.trim();
+        if (!id) id = slugify(title);
+        id = id.replace(/[^a-z0-9\-]/gi, "-").toLowerCase();
+        data.posts[i] = {
+          id,
+          title,
+          date: box.querySelector('[data-f="date"]').value || new Date().toISOString().slice(0, 10),
+          tag: box.querySelector('[data-f="tag"]').value.trim() || "Update",
+          excerpt: box.querySelector('[data-f="excerpt"]').value.trim(),
+          body: box.querySelector('[data-f="body"]').value.trim()
+        };
+        persist();
+        renderPosts();
+        toast("Post saved");
+      }
+      if (cancel) renderPosts();
+    });
+
+    document.getElementById("btnAddPost").addEventListener("click", () => {
+      const today = new Date().toISOString().slice(0, 10);
+      data.posts.push({
+        id: "post-" + Date.now(),
+        title: "",
+        date: today,
+        tag: "Update",
+        excerpt: "",
+        body: "<p></p>"
+      });
+      persist();
+      renderPosts();
+      openPostEdit(data.posts.length - 1);
+    });
+
+    // ============================================================
+    // EXPORT data.js
+    // ============================================================
+    function exportDataJs() {
+      const header = `/* ============================================================
+   AM Innovations Hub — Content Data
+   Generated by admin panel · ${new Date().toISOString().slice(0, 10)}
+   ============================================================ */
+
+window.AM_DATA = `;
+
+      const payload = {
+        hero: data.hero || {},
+        contact: data.contact || {},
+        leaders: data.leaders || [],
+        gallery: data.gallery || [],
+        posts: data.posts || []
+      };
+
+      // Pretty-print with 2-space indent; keep HTML body readable
+      let json = JSON.stringify(payload, null, 2);
+
+      // Turn "body": "..." into a template-literal style for readability is complex;
+      // keep as JSON string — it works fine when loaded as JS object via JSON-like structure.
+      // Actually data.js uses object literal with template strings for body.
+      // We'll generate valid JS object literal.
+
+      const js = header + toJSObject(payload) + ";\n";
+
+      const blob = new Blob([js], { type: "application/javascript;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "data.js";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast("data.js downloaded — replace the file on your server");
+    }
+
+    function toJSObject(obj, indent = 0) {
+      const pad = "  ".repeat(indent);
+      const pad1 = "  ".repeat(indent + 1);
+
+      if (obj === null) return "null";
+      if (typeof obj === "number" || typeof obj === "boolean") return String(obj);
+      if (typeof obj === "string") {
+        // Prefer template literal if string contains newlines or HTML-ish content
+        if (obj.includes("\n") || obj.includes("`") || obj.includes("<")) {
+          // Escape backticks and ${ in template
+          const safe = obj.replace(/\\/g, "\\\\").replace(/`/g, "\\`").replace(/\$\{/g, "\\${");
+          return "`" + safe + "`";
+        }
+        return JSON.stringify(obj);
+      }
+      if (Array.isArray(obj)) {
+        if (!obj.length) return "[]";
+        const items = obj.map((v) => pad1 + toJSObject(v, indent + 1)).join(",\n");
+        return "[\n" + items + "\n" + pad + "]";
+      }
+      if (typeof obj === "object") {
+        const keys = Object.keys(obj);
+        if (!keys.length) return "{}";
+        const items = keys.map((k) => {
+          const key = /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(k) ? k : JSON.stringify(k);
+          return pad1 + key + ": " + toJSObject(obj[k], indent + 1);
+        }).join(",\n");
+        return "{\n" + items + "\n" + pad + "}";
+      }
+      return JSON.stringify(obj);
+    }
+
+    document.getElementById("btnExport").addEventListener("click", exportDataJs);
+
+    document.getElementById("btnReload").addEventListener("click", () => {
+      if (!confirm("Discard session edits and reload from the current data.js file?")) return;
+      sessionStorage.removeItem(DATA_KEY);
+      loadData();
+      renderAll();
+      toast("Reloaded from data.js");
+    });
+
+    function renderAll() {
+      data.hero = data.hero || {};
+      data.contact = data.contact || {};
+      data.leaders = data.leaders || [];
+      data.gallery = data.gallery || [];
+      data.posts = data.posts || [];
+      fillHeroForm();
+      fillContactForm();
+      renderLeaders();
+      renderGallery();
+      renderPosts();
+    }
+
+    document.getElementById("btnSaveHero").addEventListener("click", saveHeroForm);
+    document.getElementById("btnSaveContact").addEventListener("click", saveContactForm);
+
+    // Boot
+    loadData();
+    renderAll();
+  })();
+  </script>
+</body>
+</html>
