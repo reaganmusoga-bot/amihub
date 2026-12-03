@@ -38,15 +38,15 @@ window.AM_DATA = {
   },
   leaders: [
     {
-      name: "Musoga Regean",
-      role: "Head of Tech and AI Innovations",
+      name: "Dr Asiimwe Ignatius",
+      role: "AM INNOVATIONS Founder",
       studied: [
-        "Dip Science Laboratory Technology, Mbarara University of Science and Technology,",
-        "B.S. in software Engineering, Arizona State University,",
-        "B.S. in Biomedical Sciences, Makerere University,"
+        "MBChB: King Ceasor University",
+        "Dip Interruptive innovation and entrepreneurship Mt Kenya University",
+        "Msc. Digital AI(progress)"
       ],
-      photo: "reagan.jpeg",
-      bio: "Regean leads the Hub's technology and AI work. His focus is on practical digital systems and tools that help enterprises and institutions work better."
+      photo: "ignatius.jpeg",
+      bio: "Dr Asiimwe Ignatius is the founder of AM Innovations Hub. He leads the organisation’s overall direction, with a focus on turning practical innovation into enterprises and systems that work in African contexts. He holds a Diploma in Disruptive Innovation and Entrepreneurship from Mount Kenya University and is pursuing an MSc in Digital AI."
     },
     {
       name: "Ms Amiira Nkinzi Princess",
